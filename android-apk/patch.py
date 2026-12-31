@@ -33,3 +33,9 @@ events = "app/jni/mkxp-z/src/eventthread.cpp"
 for call in ("setFullscreen(win, static_cast<bool>(event.user.code));",
              "SDL_SetWindowSize(win, event.window.data1, event.window.data2);"):
     replace(events, call, f"\n#ifndef __ANDROID__\n\t\t\t\t\t\t{call}\n#endif\n\t\t\t\t\t\t")
+
+# Tilesets are up to 60000 px tall. The game splits them into columns that fit
+# Bitmap.max_size; near a phone GPU's 16384 limit the map drew as stripes.
+activity = "app/src/main/java/com/hatkid/mkxpz/MainActivity.java"
+replace(activity, 'conf.put("subImageFix", Prefs.gpuFix(this));',
+        'conf.put("subImageFix", Prefs.gpuFix(this));\n            conf.put("maxTextureSize", 4096);')
