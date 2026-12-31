@@ -1,0 +1,84 @@
+name: Build KIF APK
+on:
+  push:
+    branches:
+    - Apk-claude
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        sparse-checkout: android-apk
+    - name: Get the Android port (pinned commit)
+      uses: actions/checkout@v4
+      with:
+        repository: BookerRues9/mkxp-z-android-reworked
+        ref: 88d16d3
+        path: port
+    - name: Add the KIF start screen
+      run: python3 android-apk/patch.py port
+    - name: Load versions from deps.json
+      run: python3 tools/deps.py ci-env >> "$GITHUB_ENV"
+      working-directory: port
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update -y
+        sudo apt-get install -y build-essential cmake autoconf automake libtool \
+          pkg-config bison xxd wget git unzip python3
+      working-directory: port
+    - name: Set up Ruby (host Ruby is needed to build Ruby)
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ${{ env.RUBY_VERSION }}
+    - name: Set up JDK 21
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JDK_VERSION }}
+        distribution: temurin
+    - name: Set up Android SDK (preinstalled on the runner)
+      run: |
+        SDKBIN=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)
+        echo "$SDKBIN" >> "$GITHUB_PATH"
+        yes | "$SDKBIN/sdkmanager" --licenses > /dev/null || true
+      working-directory: port
+    - name: Install Android NDK
+      run: |
+        sdkmanager --install "ndk;${ANDROID_NDK_VERSION}"
+        NDK="$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
+        echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+        echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
+        echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+      working-directory: port
+    - name: Install SDK platform, build tools and NDK
+      run: |
+        sdkmanager --install "build-tools;${ANDROID_BUILD_TOOLS}" "ndk;${ANDROID_NDK_VERSION}"
+        # Android 17 platform (package name may carry a minor version, e.g. android-37.0)
+        PLATFORM=$(sdkmanager --list 2>/dev/null | grep -o "platforms;${ANDROID_PLATFORM}[^ |]*" | sort -uV | tail -1)
+        echo "Available: $(sdkmanager --list 2>/dev/null | grep -o platforms;android-3[6-9][^ |]* | sort -uV | tr \n  )"
+        if [ -n "$PLATFORM" ]; then sdkmanager --install "$PLATFORM"; else echo "Gradle will download the platform"; fi
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+      working-directory: port
+    - name: Download dependencies
+      working-directory: port/app/jni
+      run: |
+        bash get_deps.sh
+        cd mkxp-z && sh make_xxd.sh
+    - name: Build native dependencies
+      working-directory: port/app/jni
+      run: make ABI=arm64-v8a
+    - name: Build APK
+      run: |
+        chmod +x gradlew
+        ./gradlew assembleRelease -PmkxpAbis=arm64-v8a --no-daemon --stacktrace
+      working-directory: port
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: kif-apk
+        path: port/app/build/outputs/apk/release/*arm64*.apk
+        retention-days: 7
