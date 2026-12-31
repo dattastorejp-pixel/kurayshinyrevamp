@@ -25,6 +25,7 @@ public class KifActivity extends Activity
     private static final String GAME_URL =
         "https://github.com/kurayamiblackheart/kurayshinyrevamp/archive/refs/heads/release.zip";
     private static final int PICK_MOD = 1;
+    private static final int PICK_SPRITES = 2;
 
     // Static so a download survives the screen being recreated
     private static volatile boolean sBusy;
@@ -107,6 +108,10 @@ public class KifActivity extends Activity
         button("Play", () -> play(false));
         button("Play without mods (safe start)", () -> play(true));
 
+        text("Sprites", 18);
+        button("Sprite viewer", () -> startActivity(new Intent(this, SpriteActivity.class)));
+        button("Import sprite pack (.zip)", () -> pick(PICK_SPRITES));
+
         text("Mods (changes apply at the next start)", 18);
         for (String mod : KifFiles.mods(game)) {
             LinearLayout row = new LinearLayout(this);
@@ -126,7 +131,7 @@ public class KifActivity extends Activity
         }
         button("Import mod (.rb or .zip)", () -> confirm(
             "Mods are code that runs inside the game and can damage your save. "
-            + "Only import mods you trust.", this::pickMod));
+            + "Only import mods you trust.", () -> pick(PICK_MOD)));
         text("Maintenance", 18);
         button("Update game", () -> confirm("Download about 1 GB again?", this::download));
         button("Files and save backup", () -> startActivity(new Intent(this, FileManagerActivity.class)));
@@ -150,18 +155,18 @@ public class KifActivity extends Activity
         startActivity(i);
     }
 
-    private void pickMod()
+    private void pick(int request)
     {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
-        startActivityForResult(i, PICK_MOD);
+        startActivityForResult(i, request);
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data)
     {
-        if (request != PICK_MOD || result != RESULT_OK || data == null)
+        if ((request != PICK_MOD && request != PICK_SPRITES) || result != RESULT_OK || data == null)
             return;
         Uri uri = data.getData();
         String name = "mod";
@@ -170,6 +175,16 @@ public class KifActivity extends Activity
                 name = c.getString(c.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME));
         }
         final String file = name;
+        if (request == PICK_SPRITES) {
+            work("Importing sprites from " + file + "...", () -> {
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    int n = SpriteFiles.importPack(in, game,
+                        done -> report("Imported " + done + " sprites... keep this screen open"));
+                    return "Imported " + n + " sprites.";
+                }
+            });
+            return;
+        }
         work("Importing " + file + "...", () -> {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 return "Imported " + KifFiles.importMod(in, file, game) + " file(s).";

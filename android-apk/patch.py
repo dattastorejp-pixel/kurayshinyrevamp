@@ -51,3 +51,10 @@ replace(activity, "JSONArray preload = new JSONArray();",
         '                if (script != null)\n'
         '                    preload.put(script.getAbsolutePath());\n'
         '            }')
+
+# Portrait sprite viewer
+replace(manifest, "<!-- Full file manager for",
+        '<activity\n            android:name=".kif.SpriteActivity"\n'
+        '            android:screenOrientation="portrait"\n'
+        '            android:theme="@style/LauncherTheme"\n'
+        '            android:exported="false" />\n\n        <!-- Full file manager for')
