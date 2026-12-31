@@ -32,3 +32,13 @@ Its published Android ARM64 package is useful as a runtime reference and smoke-t
 - The KIF source has not yet been demonstrated to run on Android.
 - A runtime APK by itself is not a KIF APK.
 - Do not claim a successful KIF build until the game reaches its title screen on an Android device and the basic input/audio/save checks pass.
+
+
+## Findings from runtime/source inspection
+
+- The Android launcher analyzes a game's `Game.ini` and can apply a per-game `mkxpz-compat.json` override. It supports explicit `rgssVersion` and `scripts` fields.
+- Added a root `mkxpz-compat.json` selecting RGSS1 and `Data/Scripts.rxdata`. This is a launcher profile, not a code patch.
+- KIF's current `mkxp.json` explicitly sets `"pathCache": false`. That is a potential Android/Linux issue because Windows-origin RPG Maker projects commonly rely on case-insensitive asset lookup. The Android launcher generates its own launch config, so we need to confirm how its native engine combines that config with the game's `mkxp.json` before changing this setting.
+- KIF's MKXP compatibility script calls `System.set_window_title`, uses filesystem operations such as `Dir[]`, `File.rename` and `File.delete`, and checks `System::VERSION`. These are not by themselves proof of incompatibility; the runtime must be tested before patching them.
+- The sprite installer in `(Source)/INSTALL_OR_UPDATE_SPRITES.py` invokes Windows-specific `7z.exe` and `git.exe`. It is a desktop maintenance tool, not something the Android app should launch. Sprite installation will need an Android-native implementation later.
+
