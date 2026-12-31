@@ -39,3 +39,15 @@ for call in ("setFullscreen(win, static_cast<bool>(event.user.code));",
 activity = "app/src/main/java/com/hatkid/mkxpz/MainActivity.java"
 replace(activity, 'conf.put("subImageFix", Prefs.gpuFix(this));',
         'conf.put("subImageFix", Prefs.gpuFix(this));\n            conf.put("maxTextureSize", 4096);')
+
+# Case-insensitive file lookups (the game was written for Windows).
+assets = port / "app/src/main/assets/kif"
+assets.mkdir(parents=True, exist_ok=True)
+shutil.copy(here / "overlay/kif_case.rb", assets)
+replace(activity, "JSONArray preload = new JSONArray();",
+        'JSONArray preload = new JSONArray();\n'
+        '            if ("kif".equals(id)) {\n'
+        '                File script = extractAsset("kif/kif_case.rb", "kif_case.rb");\n'
+        '                if (script != null)\n'
+        '                    preload.put(script.getAbsolutePath());\n'
+        '            }')
