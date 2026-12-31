@@ -59,7 +59,7 @@ jobs:
         sdkmanager --install "build-tools;${ANDROID_BUILD_TOOLS}" "ndk;${ANDROID_NDK_VERSION}"
         # Android 17 platform (package name may carry a minor version, e.g. android-37.0)
         PLATFORM=$(sdkmanager --list 2>/dev/null | grep -o "platforms;${ANDROID_PLATFORM}[^ |]*" | sort -uV | tail -1)
-        echo "Available: $(sdkmanager --list 2>/dev/null | grep -o platforms;android-3[6-9][^ |]* | sort -uV | tr \n  )"
+        echo "Available: $(sdkmanager --list 2>/dev/null | grep -o 'platforms;android-3[6-9][^ |]*' | sort -uV | tr '\n' ' ')"
         if [ -n "$PLATFORM" ]; then sdkmanager --install "$PLATFORM"; else echo "Gradle will download the platform"; fi
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
       working-directory: port
