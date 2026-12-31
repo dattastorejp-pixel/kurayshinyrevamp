@@ -35,3 +35,12 @@ The runtime project documents support for RPG Maker XP / RGSS1 on Android and su
 - [ ] Implement KIF-specific compatibility fixes based on observed errors.
 
 **No KIF-on-Android gameplay test has passed yet.** The upstream runtime APK is a generic engine build, not a KIF-branded APK.
+
+## ARM64 runtime package
+
+The candidate runtime's published ARM64 package is:
+
+- [mkxp-z 0.3.0 ARM64 APK (release 1.0.2)](https://github.com/BookerRues9/mkxp-z-android-reworked/releases/download/1.0.2/mkxp-z-0.3.0-arm64-v8a-release.apk)
+- [Runtime release notes](https://github.com/BookerRues9/mkxp-z-android-reworked/releases/tag/1.0.2)
+
+This package is the generic RPG Maker runtime. It is suitable for the first KIF compatibility test, but it is not yet branded or packaged as a dedicated KIF app.
