@@ -18,7 +18,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         repository: BookerRues9/mkxp-z-android-reworked
-        ref: 88d16d3
+        ref: 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
         path: port
     - name: Add the KIF start screen
       run: python3 android-apk/patch.py port
