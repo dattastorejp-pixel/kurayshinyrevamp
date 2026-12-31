@@ -26,3 +26,10 @@ text, n = re.subn(r'(<string name="app_name"[^>]*>)[^<]*', r'\1Kuray Infinite Fu
 if n != 1:
     sys.exit("app_name not found")
 strings.write_text(text)
+
+# Phones have no desktop window. The game asks for a 512x384 one, which shrank
+# the picture into a corner, so ignore its size and fullscreen requests.
+events = "app/jni/mkxp-z/src/eventthread.cpp"
+for call in ("setFullscreen(win, static_cast<bool>(event.user.code));",
+             "SDL_SetWindowSize(win, event.window.data1, event.window.data2);"):
+    replace(events, call, f"\n#ifndef __ANDROID__\n\t\t\t\t\t\t{call}\n#endif\n\t\t\t\t\t\t")
