@@ -1,0 +1,61 @@
+name: Build Godot test APK
+on:
+  push:
+    branches: [godot-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GODOT: 4.3-stable
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the map files from both games (nothing is stored in this branch)
+        run: |
+          get() {
+            GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --filter=blob:none --sparse "$1" "$2"
+            git -C "$2" sparse-checkout set Data Graphics/Tilesets Graphics/Autotiles Graphics/Characters
+          }
+          get https://github.com/kurayamiblackheart/kurayshinyrevamp ../kuray
+          get https://github.com/infinitefusion/infinitefusion-hoenn-public ../hoenn
+      - name: Convert maps
+        run: |
+          python3 -m pip install -q --break-system-packages pillow
+          python3 godot/tools/convert.py ../kuray ../hoenn godot
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Godot and its Android template
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -sSfL -o godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip
+          curl -sSfL -o templates.tpz $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q godot.zip && mv Godot_v${GODOT}_linux.x86_64 ../godot-bin
+          dir=$HOME/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p $dir
+          unzip -q -j templates.tpz templates/android_debug.apk templates/android_release.apk templates/version.txt -d $dir
+      - name: Export APK
+        run: |
+          mkdir -p $HOME/.config/godot
+          cat > $HOME/.config/godot/editor_settings-4.3.tres <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/godot/debug.keystore
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          ../godot-bin --headless --path godot --import || true
+          ../godot-bin --headless --path godot --export-debug Android "$PWD/kif-godot-test.apk"
+          test -s kif-godot-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kif-godot-apk
+          path: kif-godot-test.apk
+          retention-days: 14
